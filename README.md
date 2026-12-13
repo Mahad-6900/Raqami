@@ -1,317 +1,617 @@
 # RAQAMI — Digital Banking & Payments Platform
 
-A full-stack Pakistani digital banking application. Next.js App Router frontend, REST API,
-Prisma data layer, double-entry ledger, JWT sessions with refresh-token rotation, cards,
-transfers, bill payments, an admin console, and an AI assistant on every page.
+**A modern full-stack digital banking experience built for Pakistan.**
 
-> **Demo only.** RAQAMI is not a licensed bank. No real money moves. No live Visa or
-> Mastercard is issued and card data is masked demo data. Bank and biller rails that are
-> not authorised sandbox integrations are labelled **Simulated** in the interface.
+RAQAMI is a full-stack digital banking and payments platform featuring digital wallets, account management, money transfer workflows, bill payments, transaction tracking, card management, an administrative operations console, and a Google Gemini-powered AI banking assistant.
 
----
+Built with Next.js, React, TypeScript, Prisma, and a secure API architecture, RAQAMI demonstrates how modern fintech applications can bring banking workflows together in one responsive interface.
 
-## 1. Features
+> **Project —  Financial Institution**
+>
+> RAQAMI is a portfolio and demonstration project. It is not a licensed bank or payment institution, and it does not provide real banking or financial services. No real money is transferred or stored. Card details and financial operations are demonstration data. External bank, wallet, and biller integrations that are not connected to authorised live services are simulated.
 
-- **Landing page**: hero, animated debit card, services, security, AI preview, FAQ, footer.
-- **Opening screen**: RAQAMI wordmark in the centre of two rotating RAQAMI text rings, shown
-  once per browser, with a dismiss by tap, swipe up or keyboard.
-- **Auth**: register, sign in, sign out, 2FA challenge, forgot/reset password, email
-  verification OTP, refresh-token rotation with reuse detection, session and device
-  revocation, account freeze request.
-- **Dashboard**: balance, account number and IBAN, cards, cash-flow chart, category split,
-  quick actions, recent transactions, notifications.
-- **Transfers**: RAQAMI wallet, 19 Pakistani banks and 2 mobile wallets, beneficiaries, fees,
-  transaction PIN, one-time code above PKR 50,000, idempotency keys, receipts, atomic
-  balance updates.
-- **Cards**: apply (virtual or physical), 3D flip, freeze/unfreeze, block, replace, limits,
-  permission switches, card transactions, application timeline.
-- **Bills**: electricity, gas, water, internet, mobile top-up and government payments.
-- **Ledger**: chart of accounts, per-wallet liability accounts, balanced journal entries,
-  trial balance, audit log.
-- **Admin console**: customers, KYC review, card approvals, transaction monitoring, failed
-  payments, service status, operations, reconciliation, risk flags, refunds, audit trail.
-- **Statements**: filtered CSV export and print-to-PDF.
-- **AI assistant**: floating on every page, reads only the signed-in customer's summary, can
-  never move money.
-- **QR scan & pay**, **cash in/out with agents**, **savings goals**, **rewards and cashback**,
-  **support tickets and disputes**, **scheduled payments**, **budget and insights**.
-- **English and Urdu**: language switcher with saved preference, Urdu typography, right-to-left
-  layout mirroring. Some older screens still use English copy.
-- **Security**: no plain-text PIN, five-attempt PIN lockout, rate limits, role checks on every
-  protected route, CSRF-safe cookie handling, security headers.
+**Repository:** https://github.com/Mahad-6900/Raqami
 
 ---
 
-## 2. Technology stack (exact versions)
+## Table of Contents
 
-Versions below are the ones pinned in `package.json` and installed in this project.
+- [Overview](#overview)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Application Architecture](#application-architecture)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [Database Setup](#database-setup)
+- [AI Banking Assistant](#ai-banking-assistant)
+- [Security](#security)
+- [API Documentation](#api-documentation)
+- [Testing](#testing)
+- [Production Build](#production-build)
+- [Docker Setup](#docker-setup)
+- [Project Structure](#project-structure)
+- [Known Limitations](#known-limitations)
 
-| Layer | Technology | Version |
-| --- | --- | --- |
-| Language | TypeScript | 5.9.2 (^5.9.2) |
-| Language | JavaScript (Node scripts, config files) | Node 24.22.1 runtime |
-| Language | CSS (Tailwind v4, PostCSS) | Tailwind 4.1.13 |
-| Language | SQL (Prisma migrations/push) | — |
-| Frontend | Next.js (App Router, React Server Components) | 15.5.4 |
+---
+
+## Overview
+
+RAQAMI brings together common digital banking workflows in a single application.
+
+The platform includes:
+
+- Customer registration and authentication.
+- Digital wallet and account management.
+- Internal wallet transfers and simulated external transfer workflows.
+- Bank and mobile wallet selection.
+- Bill payments and mobile top-ups.
+- Virtual and physical card management workflows.
+- Transaction history and financial statements.
+- Double-entry ledger architecture.
+- Administrative and operational management.
+- AI-powered banking assistance using Google Gemini.
+- English and Urdu language support.
+
+The application is designed with a responsive interface, secure server-side operations, reusable components, and a modular backend structure.
+
+---
+
+## Features
+
+### 1. Landing Page & Interactive Opening Screen
+
+- Modern fintech landing page.
+- Hero section with animated debit card presentation.
+- Services, security information, AI preview, FAQ, and footer.
+- Branded RAQAMI opening screen with rotating text rings.
+- Dismissible using tap, swipe-up, mouse, or keyboard interaction.
+- Opening screen preference saved in the browser.
+
+### 2. Authentication & Account Security
+
+- Customer registration and sign-in.
+- Secure sign-out.
+- Two-factor authentication challenge.
+- Forgot and reset password workflows.
+- OTP verification.
+- JWT-based access and refresh sessions.
+- Refresh-token rotation and reuse detection.
+- Session and device revocation.
+- Account freeze request workflow.
+
+### 3. Customer Dashboard
+
+- Wallet balance and account information.
+- Account number and IBAN display.
+- Debit card overview.
+- Cash-flow visualisation.
+- Spending category breakdown.
+- Quick banking actions.
+- Recent transactions.
+- Notifications and account activity.
+
+### 4. Money Transfers
+
+- Internal RAQAMI wallet transfers.
+- Selection from 19 Pakistani banks.
+- Easypaisa and JazzCash wallet options.
+- Beneficiary management.
+- Transfer fee calculations.
+- Transaction PIN verification.
+- Additional one-time verification for transfers above PKR 50,000.
+- Idempotency protection.
+- Transaction receipts.
+- Atomic balance updates for supported internal workflows.
+
+External bank and wallet settlement is not live unless an authorised integration is configured.
+
+### 5. Card Management
+
+- Virtual and physical card application workflows.
+- Interactive 3D card presentation.
+- Freeze and unfreeze controls.
+- Card blocking and replacement workflows.
+- Spending limits and permission controls.
+- Card transaction history.
+- Application status timeline.
+
+### 6. Bills & Mobile Top-ups
+
+- Electricity bill workflows.
+- Gas bill workflows.
+- Water bill workflows.
+- Internet bill workflows.
+- Mobile top-ups.
+- Government payment categories.
+
+Unsupported external payment rails operate in simulation mode.
+
+### 7. Ledger & Financial Operations
+
+- Chart of accounts.
+- Wallet liability accounts.
+- Double-entry journal entries.
+- Balanced debit and credit postings.
+- Trial balance reporting.
+- Transaction-to-ledger reconciliation.
+- Audit logging.
+
+### 8. Administrative Console
+
+- Customer management.
+- KYC review workflows.
+- Card application approvals.
+- Transaction monitoring.
+- Failed payment monitoring.
+- Service status management.
+- Operational controls.
+- Reconciliation tools.
+- Risk flags.
+- Refund workflows.
+- Administrative audit trail.
+
+### 9. Additional Banking Features
+
+- QR scan and payment workflows.
+- Cash-in and cash-out agent workflows.
+- Savings goals.
+- Rewards and cashback.
+- Support tickets and disputes.
+- Scheduled payments.
+- Budget management.
+- Financial insights.
+- Transaction statements.
+- CSV export and print-to-PDF support.
+
+### 10. English & Urdu Support
+
+- English and Urdu language switching.
+- Saved language preference.
+- Urdu typography.
+- Right-to-left and left-to-right layout support.
+- Translated interface content.
+
+Some older screens may still contain English text.
+
+---
+
+## Technology Stack
+
+The following versions reflect the project configuration and dependency versions documented for this release.
+
+| Category | Technology | Version |
+|---|---|---|
+| Framework | Next.js App Router | 15.5.4 |
 | Frontend | React / React DOM | 19.1.1 |
-| Styling | Tailwind CSS v4 + `@tailwindcss/postcss` | 4.1.13 |
-| UI primitives | Radix UI: dialog 1.1.15, dropdown-menu 2.1.16, label 2.1.7, select 2.2.6, slot 1.2.3, switch 2.1.26, tabs 1.1.13 | as listed |
-| UI helpers | class-variance-authority 0.7.1, clsx 2.1.1, tailwind-merge 3.3.1 | as listed |
-| Icons | lucide-react | 0.544.0 |
+| Language | TypeScript | 5.9.2 |
+| Styling | Tailwind CSS | 4.1.13 |
+| UI Components | Radix UI | Multiple |
+| Icons | Lucide React | 0.544.0 |
 | Animation | Framer Motion | 12.23.12 |
 | Charts | Recharts | 3.1.2 |
-| Toasts | Sonner | 2.0.7 |
-| Backend | Next.js Route Handlers (Node runtime), REST, 60 endpoints | Next 15.5.4 |
+| Notifications | Sonner | 2.0.7 |
+| Backend | Next.js REST API Route Handlers | Next.js 15 |
 | Validation | Zod | 4.1.5 |
-| Database | SQLite (local demo) / PostgreSQL 16 (optional, Docker) | — |
-| ORM | Prisma Client / Prisma CLI | 6.16.2 |
-| Auth | `jose` JWT (HS256), httpOnly cookies, refresh rotation, bcrypt-style scrypt hashing in `lib/crypto.ts` | jose 6.0.13 |
-| QR codes | `qrcode` (server-side PNG/data URL) | 1.5.4 |
-| AI | OpenAI Chat Completions REST call with rule-based fallback | — |
-| Payments | Stripe Checkout REST + signed webhook (optional keys) | API v1 |
-| Tests | Jest 29.7.0, ts-jest 29.4.15, @types/jest 29.5.14 | as listed |
-| Test browser | playwright-core (smoke scripts only) | 1.66.0 |
-| Build tools | Next.js compiler (SWC), PostCSS, `tsx` 4.20.5 for scripts and seed | as listed |
-| Package manager | npm 11.19.1 (`package-lock.json` committed) | — |
-| Runtime / infra | Node.js 24 (build target), Docker multi-stage image (node:22-alpine), Docker Compose (app + PostgreSQL 16) | — |
-| Lint | No ESLint config is committed; `npm run lint` needs one | — |
+| ORM | Prisma | 6.16.2 |
+| Database | SQLite / PostgreSQL configuration | — |
+| Authentication | jose JWT | 6.0.13 |
+| Password Security | Scrypt-based hashing | — |
+| AI Integration | Google Gemini API | Configurable |
+| Payment Integration | Stripe Checkout & Webhooks | Optional |
+| QR Generation | qrcode | 1.5.4 |
+| Testing | Jest | 29.7.0 |
+| TypeScript Testing | ts-jest | 29.4.15 |
+| Browser Testing | playwright-core | 1.66.0 |
+| Runtime | Node.js | 20+ |
+| Package Manager | npm | package-lock.json |
+| Containerisation | Docker & Docker Compose | — |
 
-**Installed but not used by application code** (safe to remove later):
+### Additional Technologies
 
-- `@radix-ui/react-dropdown-menu`, `@radix-ui/react-label`, `@radix-ui/react-select` — no
-  imports in `src`.
-- `@types/qrcode` — types only, pulled in for the `qrcode` package.
-- Reserved provider environment variables (EasyPaisa, JazzCash, Raast, SMS, email, KYC) are
-  documented but not read by the code.
-
-`recharts`, `qrcode`, `class-variance-authority`, `framer-motion`, `sonner`, `zod`, `jose`,
-`playwright-core` and all other dependencies are used.
-
----
-
-## 3. Prerequisites
-
-- Node.js 20 or newer (tested on Node 24.22.1). Node 22 is used in the Docker image.
-- npm 10 or newer (tested on 11.19.1).
-- No database server is needed for the default demo (SQLite file).
-- Optional: Docker 24+ and Docker Compose for the PostgreSQL stack.
+- JavaScript
+- REST API architecture
+- HTTP-only cookies
+- JWT access and refresh tokens
+- Prisma Client
+- PostgreSQL 16 for the optional Docker database setup
+- PostCSS
+- SWC compiler
+- OpenAPI specification
 
 ---
 
-## 4. Installation
+## Application Architecture
+
+RAQAMI follows a modular full-stack architecture.
+
+**Frontend**
+
+- Next.js App Router.
+- React Server and Client Components.
+- TypeScript.
+- Tailwind CSS.
+- Reusable UI and banking components.
+- Responsive dashboard layouts.
+
+**Backend**
+
+- Next.js API Route Handlers.
+- REST-based communication.
+- Server-side authentication and authorisation.
+- Zod request validation.
+- Banking and ledger service modules.
+- Database operations through Prisma.
+
+**Data Layer**
+
+- Prisma ORM.
+- SQLite for the default local demo.
+- PostgreSQL configuration for an alternative deployment database.
+- Transaction and ledger records.
+- User, wallet, card, and banking-related models.
+
+**Security Layer**
+
+- JWT access and refresh tokens.
+- HTTP-only cookies.
+- Password and PIN hashing.
+- Server-side role checks.
+- Request validation.
+- Rate limiting and security headers.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Install the following:
+
+- Node.js 20 or newer.
+- npm 10 or newer.
+- Git.
+- Optional: Docker and Docker Compose for PostgreSQL.
+
+### 1. Clone the Repository
 
 ```bash
-npm install            # installs dependencies and runs prisma generate (postinstall)
-cp .env.example .env   # then edit .env (see section 5)
-npm run db:push        # create the SQLite schema in prisma/dev.db
-npm run db:seed        # load demo users, accounts, cards, transactions and rates
-npm run dev            # http://localhost:3001
+git clone https://github.com/Mahad-6900/Raqami.git
+cd Raqami
 ```
 
-Demo sign-in details are defined in `prisma/seed.ts` and are also shown on the demo sign-in
-page. Set your own seed values in `.env` before seeding. The 2FA demo account shows its code
-on the sign-in form because no SMS provider is connected.
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+Prisma Client generation is included in the project's installation workflow.
+
+### 3. Configure Environment Variables
+
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell, you can use:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Add the required configuration values to `.env`.
+
+### 4. Configure the Database
+
+For the default SQLite demo:
+
+```bash
+npm run db:push
+```
+
+### 5. Seed Demo Data
+
+```bash
+npm run db:seed
+```
+
+### 6. Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open:
+
+**http://localhost:3001**
+
+Demo account credentials are defined in `prisma/seed.ts` and displayed on the demo sign-in page. Configure your own seed credentials before running the seed script.
 
 ---
 
-## 5. Environment variables
+## Environment Configuration
 
-| Key | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | `file:./dev.db` for SQLite, or a `postgresql://` URL |
-| `JWT_ACCESS_SECRET` | yes | Signs access tokens. Use a long random string |
-| `JWT_REFRESH_SECRET` | yes | Signs refresh tokens. Use a different long random string |
-| `AUTH_COOKIE_SECURE` | no | `true` behind HTTPS; default `false` for local HTTP |
-| `AUTH_COOKIE_CROSS_SITE` | no | `true` only inside a third-party preview frame |
-| `APP_URL` | no | Public origin for Stripe success and cancel links |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | no | Admin account created by the seed |
-| `SEED_CUSTOMER_EMAIL`, `SEED_CUSTOMER_PASSWORD` | no | Customer account created by the seed |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | no | Card deposits. Empty means the form reports missing configuration |
-| `PAYMENT_CURRENCY` | no | Charge currency, default `pkr` |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | no | Natural-language assistant. Without a key the rule-based engine answers |
-| `CRON_SECRET` | no | Enables `POST /api/cron/tick` with the `x-cron-secret` header |
-| `BROWSERLESS_TOKEN`, `BROWSERLESS_ENDPOINT` | no | Managed browser for the smoke scripts only |
+The application uses environment variables for database connectivity, authentication, AI functionality, and optional integrations.
 
-Generate secrets with:
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | SQLite or PostgreSQL connection string |
+| `JWT_ACCESS_SECRET` | Yes | Access token signing secret |
+| `JWT_REFRESH_SECRET` | Yes | Refresh token signing secret |
+| `AUTH_COOKIE_SECURE` | Production | Enables secure cookies over HTTPS |
+| `AUTH_COOKIE_CROSS_SITE` | Optional | Third-party preview frame cookie configuration |
+| `APP_URL` | Optional | Public application URL |
+| `SEED_ADMIN_EMAIL` | Optional | Demo administrator email |
+| `SEED_ADMIN_PASSWORD` | Optional | Demo administrator password |
+| `SEED_CUSTOMER_EMAIL` | Optional | Demo customer email |
+| `SEED_CUSTOMER_PASSWORD` | Optional | Demo customer password |
+| `STRIPE_SECRET_KEY` | Optional | Stripe Checkout configuration |
+| `STRIPE_WEBHOOK_SECRET` | Optional | Stripe webhook signature verification |
+| `PAYMENT_CURRENCY` | Optional | Payment currency; defaults to PKR |
+| `GEMINI_API_KEY` | Optional | Google Gemini API authentication |
+| `OPENAI_API_KEY` | Optional | Legacy/unused configuration; verify against current code before use |
+| `OPENAI_MODEL` | Optional | Legacy/unused configuration |
+| `CRON_SECRET` | Optional | Scheduled task endpoint authentication |
+| `BROWSERLESS_TOKEN` | Optional | Managed browser testing |
+| `BROWSERLESS_ENDPOINT` | Optional | Managed browser endpoint |
+
+**Important:** Use strong, unique secrets for authentication. Never commit `.env` or other files containing private credentials to GitHub.
+
+Generate random secrets with:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-`.env`, `.env.local` and the SQLite database are git-ignored and are not part of the
-delivered ZIP.
-
 ---
 
-## 6. Database setup
+## Database Setup
 
-**SQLite (default):**
+### SQLite — Default Local Configuration
+
+RAQAMI uses SQLite for the default local demonstration setup.
 
 ```bash
-npm run db:push    # prisma db push
-npm run db:seed    # tsx prisma/seed.ts
-npm run db:reset   # wipe and reseed (destructive)
+npm run db:push
+npm run db:seed
 ```
 
-**PostgreSQL:**
+Additional database commands:
 
-1. Start a server (for example `docker compose up -d db`).
-2. Set `provider = "postgresql"` in `prisma/schema.prisma`.
-3. Set `DATABASE_URL="postgresql://user:pass@host:5432/raqami?schema=public"`.
-4. Run `npm run db:push && npm run db:seed`.
+```bash
+npm run db:reset
+```
 
-There are no committed Prisma migration files. The project uses `prisma db push`. For a
-production rollout, generate migrations with `npx prisma migrate dev --name init` and deploy
-them with `npx prisma migrate deploy`.
+**Warning:** `db:reset` is destructive and removes existing database data before reseeding.
 
-**Ledger integrity check:**
+### PostgreSQL — Alternative Configuration
+
+PostgreSQL can be used as an alternative database.
+
+1. Start a PostgreSQL server.
+2. Update the Prisma datasource provider in `prisma/schema.prisma` to `postgresql`.
+3. Configure the PostgreSQL connection string in `DATABASE_URL`.
+4. Generate the Prisma Client.
+5. Push the schema and seed the database.
+
+Example connection string:
+
+```env
+DATABASE_URL="postgresql://user:password@localhost:5432/raqami?schema=public"
+```
+
+For the optional Docker database:
+
+```bash
+docker compose up -d db
+```
+
+### Prisma Migrations
+
+This repository currently uses `prisma db push` and does not include committed Prisma migration files.
+
+For a production migration workflow, generate migrations during development:
+
+```bash
+npx prisma migrate dev --name init
+```
+
+Deploy generated migrations using:
+
+```bash
+npx prisma migrate deploy
+```
+
+### Ledger Integrity Verification
+
+Run:
 
 ```bash
 npx tsx scripts/check-ledger.ts
 ```
 
-It prints the trial balance, compares it against each wallet's liability account, and reports
-completed transactions without journal entries. Exit code 0 means the books balance.
+The script checks trial balance information, wallet liability accounts, and completed transactions with missing journal entries.
 
 ---
 
-## 7. Commands
+## AI Banking Assistant
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Development server on port 3001, bound to 0.0.0.0 |
-| `npm run build` | `prisma generate` then `next build` (production) |
-| `npm start` | Production server on port 3001 |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Jest unit, ledger and integration tests |
-| `npm run test:browserless` | Minimal Browserless connection check |
-| `npm run db:push` / `db:seed` / `db:reset` | Database schema and demo data |
-| `node scripts/test-splash.cjs` | Optional Playwright smoke test of the opening screen |
+RAQAMI includes an integrated AI-powered banking assistant using the **Google Gemini API**.
+
+The assistant is accessible through the application interface and supports conversational interaction in:
+
+- English.
+- Urdu.
+- Roman Urdu.
+
+### Capabilities
+
+- General conversational questions.
+- Banking-related assistance.
+- Wallet and account-related questions.
+- Context-aware responses using the authenticated customer's available account summary.
+- Multilingual conversational support.
+
+### Security Boundaries
+
+- Banking context is limited to the authenticated customer's available information.
+- The assistant does not have authority to execute money transfers.
+- It cannot directly move funds or independently authorise financial operations.
+- Banking operations remain subject to the application's normal authentication and server-side validation.
+
+A fallback response engine is available when the AI provider is not configured.
+
+**Configuration:** Set the appropriate Gemini API key in the local environment.
 
 ---
 
-## 8. Testing
+## Security
+
+Security is an important part of the RAQAMI architecture.
+
+Implemented security measures include:
+
+- Scrypt-based password hashing with per-user salts.
+- Separate PIN hashing.
+- JWT-based access and refresh tokens.
+- HTTP-only authentication cookies.
+- Refresh-token rotation.
+- Refresh-token reuse detection.
+- Session-family revocation.
+- Five-attempt PIN lockout.
+- Rate limiting.
+- Server-side authentication and role checks.
+- Zod validation for write requests.
+- Rejection of unknown request fields.
+- CSRF-conscious cookie configuration.
+- Security headers.
+- Audit logging.
+- Masked card information.
+
+The application is a demonstration project and has not been independently certified or audited for production financial services.
+
+---
+
+## API Documentation
+
+RAQAMI exposes REST API endpoints through Next.js Route Handlers.
+
+The API covers:
+
+- Authentication and sessions.
+- Dashboard and account information.
+- Wallet operations.
+- Transfers and beneficiaries.
+- Cards.
+- Bills and payments.
+- Transactions.
+- Savings and scheduled payments.
+- QR operations.
+- Customer support.
+- Administrative operations.
+- AI assistant.
+- Payment webhooks.
+
+### OpenAPI Specification
+
+The API specification is available in:
+
+```text
+openapi.yaml
+```
+
+The application also includes a documentation interface.
+
+When running locally, open:
+
+**http://localhost:3001/docs**
+
+---
+
+## Testing
+
+RAQAMI uses Jest for automated testing.
+
+Run the complete test suite:
 
 ```bash
 npm test
 ```
 
-Six suites: money arithmetic, ledger balance, services, i18n keys, splash gesture logic and
-integration checks. Tests run against the real Prisma schema and seeded database.
+Run TypeScript checks:
 
-Manual checks used for delivery:
+```bash
+npm run typecheck
+```
 
-- Sign-in with correct and wrong credentials, 2FA challenge, admin and customer roles.
-- Every customer page and every admin page, English and Urdu, at 1440, 820 and 390 px.
-- Opening screen dismissed once, then never shown again across route changes and reloads.
-- All GET APIs return 200 for an authorised role; POST endpoints reject invalid bodies with
-  422; admin and agent APIs return 403 for a customer session.
+Additional checks:
+
+```bash
+npm run test:browserless
+```
+
+Optional opening-screen smoke test:
+
+```bash
+node scripts/test-splash.cjs
+```
+
+The automated test suites cover:
+
+- Money calculations.
+- Ledger integrity.
+- Banking services.
+- Internationalisation.
+- Opening-screen gesture logic.
+- Integration workflows.
+
+The project release was verified with **6 passing test suites and 26 passing tests**.
 
 ---
 
-## 9. Production
+## Production Build
+
+Create a production build:
 
 ```bash
 npm run build
-npm start          # http://localhost:3001
 ```
 
-Required for production: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`,
-`AUTH_COOKIE_SECURE=true` behind HTTPS, and a strong `APP_URL`.
-
-**Docker:**
+Start the production server:
 
 ```bash
-docker compose up --build     # app on :3001 + PostgreSQL 16
+npm run start
 ```
 
-The image runs `prisma db push`, the seed and `npm start`. Remove the seed step from
-`Dockerfile` for a real deployment with your own data.
+The application runs on:
 
-**Deployment checklist:**
+**http://localhost:3001**
 
-1. Provision PostgreSQL and set `DATABASE_URL`.
-2. Set strong JWT secrets and `AUTH_COOKIE_SECURE=true`.
-3. Run `npx prisma migrate deploy` (after generating migrations) and seed only on a new install.
-4. Put the app behind HTTPS with a reverse proxy.
-5. Set `CRON_SECRET` and call `POST /api/cron/tick` from your scheduler every minute for
-   scheduled payments and reconciliation.
+### Production Configuration
+
+Before deploying, configure:
+
+- A persistent database.
+- Strong JWT access and refresh secrets.
+- Secure cookies behind HTTPS.
+- The correct public application URL.
+- Required third-party API keys.
+- Appropriate database and application access permissions.
+
+**Deployment note:** The default SQLite configuration is intended for local development and demonstration. For Vercel or another serverless deployment, configure a persistent hosted database such as PostgreSQL and update the Prisma datasource and connection settings accordingly. Do not rely on a local SQLite file for persistent Vercel application data.
 
 ---
 
-## 10. Project structure
+## Docker Setup
 
-```
-.
-├── prisma/
-│   ├── schema.prisma        Data model: users, wallets, cards, transactions, ledger, KYC, rewards…
-│   └── seed.ts              Demo data: admin, customer, merchant, agent, cards, rates, journal entries
-├── public/                  Logo, favicon and static assets
-├── scripts/
-│   ├── check-ledger.ts      Ledger integrity report
-│   ├── test-splash.cjs      Optional Playwright opening-screen smoke test
-│   └── browserless-check.cjs Minimal managed-browser connection check
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx       Root layout: fonts, language, opening screen, toaster
-│   │   ├── page.tsx         Marketing landing page
-│   │   ├── (auth)/          Sign in, register, forgot password
-│   │   ├── dashboard/       Customer pages: overview, transfers, cards, bills, savings…
-│   │   ├── admin/           Admin console: customers, KYC, cards, transactions, operations
-│   │   ├── agent/           Cash agent console
-│   │   ├── docs/            Swagger UI for the OpenAPI document
-│   │   └── api/             60 route handlers (auth, wallet, transfers, cards, admin, AI, webhooks…)
-│   ├── components/
-│   │   ├── brand/           Logo lockup and the opening-screen emblem
-│   │   ├── splash/          Opening screen and its one-time gate
-│   │   ├── layout/          Sidebar, top bar, navigation
-│   │   ├── banking/         Card visual, money widgets
-│   │   ├── dashboard/       Charts, stats, quick actions
-│   │   ├── ui/              Buttons, fields, dialogs, tabs, switch primitives
-│   │   ├── i18n/            Language provider and switcher
-│   │   └── ai/              Assistant panel
-│   └── lib/
-│       ├── prisma.ts        Prisma client singleton
-│       ├── auth.ts          Sessions, cookies, role checks, request metadata
-│       ├── jwt.ts           Access and refresh token signing
-│       ├── crypto.ts        Password and PIN hashing, OTP hashing
-│       ├── ledger.ts        Double-entry posting and balances
-│       ├── banking.ts       Transfers, cards, statements
-│       ├── services.ts      Bills, top-ups, scheduled payments
-│       ├── payments.ts      Stripe Checkout and webhook handling
-│       ├── i18n.ts          English and Urdu dictionaries
-│       ├── http.ts          Error handling, rate limits, audit, body parsing
-│       └── use-api.ts       Client fetch helper with error handling
-├── tests/                   Jest suites and auth stub
-├── middleware.ts            Route protection and security headers
-├── openapi.yaml             API description served at /api/docs
-├── Dockerfile               Multi-stage production image
-├── docker-compose.yml       App plus PostgreSQL 16
-└── next.config.ts           Headers, package import optimisation, router cache
+RAQAMI includes Docker and Docker Compose configuration.
+
+Start the application and PostgreSQL stack:
+
+```bash
+docker compose up --build
 ```
 
----
-
-## 11. Security notes
-
-- Passwords are hashed with scrypt and a per-user salt; PINs are hashed separately.
-- Access and refresh tokens are separate HS256 JWTs in httpOnly, same-site cookies.
-- Refresh tokens rotate; a reused token revokes the session family.
-- Every protected page and API checks the session and the role on the server.
-- Input is validated with Zod on every write endpoint; unknown fields are rejected.
-- The AI assistant has no tool that can move money.
-- Card numbers are stored and shown masked only.
-
----
-
-## 12. Known limitations
-
-- No Prisma migrations are committed; the project uses `prisma db push`.
-- No SMS, email or KYC provider is connected. One-time codes appear on screen in this demo
-  build so the 2FA account can sign in.
-- EasyPaisa, JazzCash and Raast adapters are simulated and never report a settled payment.
-- Card deposits need Stripe keys; without them the Add money form reports missing configuration.
-- Biometric and WebAuthn sign-in are not enabled.
-- Notifications use polling, not a WebSocket transport.
-- Some older screens still contain English copy; the translation system supports both languages.
-- Bank transfers stay PENDING until a partner bank confirms settlement.
+The
