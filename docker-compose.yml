@@ -1,0 +1,35 @@
+# RAQAMI demo stack.
+# The schema defaults to SQLite; this compose file shows the PostgreSQL target.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: raqami
+      POSTGRES_PASSWORD: raqami_demo_password
+      POSTGRES_DB: raqami
+    ports:
+      - "5432:5432"
+    volumes:
+      - raqami_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raqami"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://raqami:raqami_demo_password@db:5432/raqami?schema=public
+      JWT_ACCESS_SECRET: change-me-in-production-access
+      JWT_REFRESH_SECRET: change-me-in-production-refresh
+      AUTH_COOKIE_SECURE: "false"
+      OPENAI_API_KEY: ""
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  raqami_pg:

@@ -1,0 +1,356 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #111a17;
+  --color-ink-2: #19231f;
+  --color-ink-3: #1f2a25;
+  --color-emerald: #16865d;
+  --color-emerald-bright: #1e9e70;
+  --color-mint: #a5d9be;
+  --color-soft: #a5d9be;
+  --color-soft-2: #7fc6a4;
+  --color-mist: #f4f8f5;
+  --color-muted: #9aa9a1;
+  --color-line: #26332c;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif;
+  --font-brand: var(--font-sora), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-ink);
+  color: #f4f8f5;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(22, 134, 93, 0.35);
+  color: #ffffff;
+}
+
+html[data-lang="ur"] body {
+  font-family: var(--font-urdu);
+}
+
+html[dir="rtl"] .no-rtl-flip {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c3a33 #111a17;
+}
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c3a33;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 1024px) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility glass {
+  background: linear-gradient(160deg, rgba(165, 217, 190, 0.06), rgba(25, 35, 31, 0.75) 45%);
+  border: 1px solid rgba(165, 217, 190, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+@utility surface {
+  background: linear-gradient(170deg, #1b2722 0%, #151f1b 100%);
+  border: 1px solid #26332c;
+}
+
+@utility glow-emerald {
+  box-shadow: 0 0 0 1px rgba(22, 134, 93, 0.28), 0 18px 60px -24px rgba(22, 134, 93, 0.5);
+}
+
+@utility text-gradient {
+  background: linear-gradient(92deg, #f4f8f5 10%, #a5d9be 55%, #16865d 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility card-sheen {
+  background-image: radial-gradient(
+      120% 90% at 8% 0%,
+      rgba(165, 217, 190, 0.18) 0%,
+      rgba(165, 217, 190, 0) 46%
+    ),
+    radial-gradient(90% 120% at 100% 100%, rgba(22, 134, 93, 0.22) 0%, rgba(0, 0, 0, 0) 55%),
+    linear-gradient(145deg, #18251f 0%, #101815 48%, #131e19 100%);
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 200, 120, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 16px rgba(0, 200, 120, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 200, 120, 0);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #1c2822;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(165, 217, 190, 0.09), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.7);
+}
+
+@keyframes intro-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) rotate(-6deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.04) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes intro-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes swipe-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-7px);
+    opacity: 1;
+  }
+}
+
+.animate-intro-logo {
+  animation: intro-logo 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-intro-ring {
+  animation: intro-ring 2.6s ease-out infinite;
+}
+.animate-swipe-hint {
+  animation: swipe-hint 1.9s ease-in-out infinite;
+}
+
+/* Decorative RAQAMI rings. Pure CSS so the main thread stays free. */
+@keyframes raqami-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.raqami-ring {
+  /* The parent group is translated to the centre, so the user-space origin spins on the spot. */
+  transform-origin: 0 0;
+  animation: raqami-ring-spin 120s linear infinite;
+  will-change: transform;
+}
+
+.raqami-ring-reverse {
+  animation-direction: reverse;
+}
+
+/* Slow emerald aura behind the opening screen. Transform and opacity only. */
+@keyframes aura-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-5%, -4%, 0) scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(4%, 5%, 0) scale(1.16);
+    opacity: 0.85;
+  }
+}
+
+@keyframes aura-drift-b {
+  0%,
+  100% {
+    transform: translate3d(3%, 6%, 0) scale(1.08);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate3d(-6%, -3%, 0) scale(0.94);
+    opacity: 0.7;
+  }
+}
+
+.raqami-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 9999px;
+  filter: blur(70px);
+  will-change: transform, opacity;
+}
+
+.raqami-aura-a {
+  width: 48vmax;
+  height: 48vmax;
+  margin: -24vmax 0 0 -24vmax;
+  background: radial-gradient(circle, rgba(30, 158, 112, 0.3), transparent 68%);
+  animation: aura-drift-a 24s ease-in-out infinite;
+}
+
+.raqami-aura-b {
+  width: 34vmax;
+  height: 34vmax;
+  margin: -17vmax 0 0 -17vmax;
+  background: radial-gradient(circle, rgba(52, 245, 163, 0.16), transparent 70%);
+  animation: aura-drift-b 31s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raqami-aura {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raqami-ring {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* Printed receipts stay black on white even inside the dark app shell. */
+.receipt-sheet {
+  background: #ffffff;
+  color: #0b0f0d;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000 !important;
+  }
+  /* Printed pages must stay readable even when the screen theme is dark. */
+  body * {
+    color: #000 !important;
+    text-shadow: none !important;
+  }
+  .surface,
+  .glass,
+  header,
+  aside,
+  footer {
+    background: #ffffff !important;
+    border-color: #d4ddd8 !important;
+    box-shadow: none !important;
+  }
+  .print-receipt,
+  .print-receipt * {
+    color: #000 !important;
+    background: #fff !important;
+    border-color: #d4ddd8 !important;
+    box-shadow: none !important;
+  }
+}

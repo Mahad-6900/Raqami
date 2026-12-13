@@ -1,0 +1,759 @@
+// RAQAMI database schema.
+// Portable between SQLite (local demo) and PostgreSQL (production): status
+// fields use String + checked TypeScript unions, money uses BigInt minor units.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String      @id @default(cuid())
+  email            String      @unique
+  passwordHash     String
+  fullName         String
+  phone            String?
+  role             String      @default("CUSTOMER") // CUSTOMER | ADMIN
+  status           String      @default("ACTIVE") // ACTIVE | SUSPENDED | CLOSED
+  emailVerified    Boolean     @default(false)
+  twoFactorEnabled Boolean     @default(false)
+  pinHash          String?
+  pinAttempts      Int         @default(0)
+  pinLockedUntil   DateTime?
+  language         String      @default("en")
+  avatarUrl        String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  profile      Profile?
+  wallet       Wallet?
+  kyc          KycRecord?
+  sessions     Session[]
+  loginHistory LoginHistory[]
+  otps         OtpRecord[]
+  beneficiaries Beneficiary[]
+  cards        DebitCard[]
+  cardApplications CardApplication[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  transactions Transaction[]
+  merchant     Merchant?
+  agent        Agent?
+  savingsGoals SavingsGoal[]
+  rewardAccount RewardAccount?
+  rewardTransactions RewardTransaction[]
+  supportTickets SupportTicket[]
+  disputes     Dispute[]
+  scheduledPayments ScheduledPayment[]
+  budgets      Budget[]
+  qrRequests   QrRequest[]
+  qrPaymentsSent QrPayment[] @relation("QrPayer")
+  qrPaymentsReceived QrPayment[] @relation("QrPayee")
+  cashRequests CashRequest[]
+  campaignRedemptions CampaignRedemption[]
+  ticketMessages TicketMessage[]
+
+  @@index([role, status])
+}
+
+model Profile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cnic      String?
+  dob       String?
+  address   String?
+  city      String?
+  country   String   @default("Pakistan")
+  occupation String?
+  monthlyIncomeMinor BigInt @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Wallet {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountNumber String   @unique
+  iban          String   @unique
+  currency      String   @default("PKR")
+  balanceMinor  BigInt   @default(0)
+  availableMinor BigInt  @default(0)
+  heldMinor     BigInt   @default(0)
+  dailyLimitMinor BigInt @default(50000000)
+  status        String   @default("ACTIVE")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ledgerAccount LedgerAccount?
+}
+
+model Beneficiary {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName   String
+  accountTitle  String
+  accountNumber String
+  iban          String?
+  bankCode      String
+  bankName      String
+  kind          String   @default("BANK") // BANK | WALLET | INTERNAL
+  isFavorite    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Transaction {
+  id             String   @id @default(cuid())
+  reference      String   @unique
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           String // TRANSFER | BILL | TOPUP | DEPOSIT | WITHDRAWAL | CARD | FEE
+  direction      String // DEBIT | CREDIT
+  status         String   @default("PENDING") // PENDING | COMPLETED | FAILED | REVERSED
+  amountMinor    BigInt
+  feeMinor       BigInt   @default(0)
+  currency       String   @default("PKR")
+  channel        String   @default("WALLET") // WALLET | BANK | BILLER | CARD | ADMIN
+  counterpartyName   String?
+  counterpartyAccount String?
+  counterpartyBank    String?
+  description    String
+  idempotencyKey String?  @unique
+  failureReason  String?
+  metadata       String?
+  createdAt      DateTime @default(now())
+  completedAt    DateTime?
+
+  journalEntry JournalEntry?
+  cardTransactions CardTransaction[]
+
+  @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
+  @@index([userId, status, direction])
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+}
+
+model LedgerAccount {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  type      String // ASSET | LIABILITY | EQUITY | INCOME | EXPENSE
+  currency  String   @default("PKR")
+  walletId  String?  @unique
+  wallet    Wallet?  @relation(fields: [walletId], references: [id])
+  lines     JournalLine[]
+  createdAt DateTime @default(now())
+}
+
+model JournalEntry {
+  id            String   @id @default(cuid())
+  transactionId String   @unique
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  description   String
+  postedAt      DateTime @default(now())
+  lines         JournalLine[]
+  @@index([postedAt])
+}
+
+model JournalLine {
+  id               String   @id @default(cuid())
+  journalEntryId   String
+  journalEntry     JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  ledgerAccountId  String
+  ledgerAccount    LedgerAccount @relation(fields: [ledgerAccountId], references: [id])
+  debitMinor       BigInt   @default(0)
+  creditMinor      BigInt   @default(0)
+  currency         String   @default("PKR")
+
+  @@index([ledgerAccountId])
+}
+
+model DebitCard {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holderName            String
+  last4                 String
+  maskedNumber          String
+  expiryMonth           Int
+  expiryYear            Int
+  network               String   @default("VISA") // demo branding only
+  cardType              String   @default("VIRTUAL") // VIRTUAL | PHYSICAL
+  tier                  String   @default("CLASSIC") // CLASSIC | GOLD | PLATINUM
+  status                String   @default("ACTIVE") // PENDING | ACTIVE | FROZEN | BLOCKED | EXPIRED
+  currency              String   @default("PKR")
+  dailyLimitMinor       BigInt   @default(10000000)
+  monthlyLimitMinor     BigInt   @default(200000000)
+  onlinePayments        Boolean  @default(true)
+  internationalPayments Boolean  @default(false)
+  contactless           Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  application CardApplication?
+  cardTransactions CardTransaction[]
+
+  @@index([userId, status])
+}
+
+model CardApplication {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName        String
+  deliveryAddress String
+  city            String
+  postalCode      String
+  contactNumber   String
+  cardType        String   @default("VIRTUAL")
+  tier            String   @default("CLASSIC")
+  status          String   @default("SUBMITTED") // SUBMITTED | UNDER_REVIEW | APPROVED | REJECTED | DISPATCHED | DELIVERED
+  reference       String   @unique
+  reviewNote      String?
+  cardId          String?  @unique
+  card            DebitCard? @relation(fields: [cardId], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+}
+
+model CardTransaction {
+  id            String   @id @default(cuid())
+  cardId        String
+  card          DebitCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  transactionId String?
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+  merchant      String
+  amountMinor   BigInt
+  currency      String   @default("PKR")
+  status        String   @default("COMPLETED")
+  createdAt     DateTime @default(now())
+
+  @@index([cardId, createdAt])
+}
+
+model BankIntegration {
+  id        String   @id @default(cuid())
+  bankCode  String   @unique
+  bankName  String
+  kind      String   @default("BANK") // BANK | WALLET
+  mode      String   @default("SIMULATED") // SANDBOX | SIMULATED
+  status    String   @default("CONNECTED") // CONNECTED | DEGRADED | OFFLINE
+  latencyMs Int      @default(120)
+  logoColor String   @default("#00C878")
+  updatedAt DateTime @updatedAt
+}
+
+model PaymentProvider {
+  id       String   @id @default(cuid())
+  code     String   @unique
+  name     String
+  category String // ELECTRICITY | GAS | WATER | INTERNET | MOBILE | GOVERNMENT
+  mode     String   @default("SIMULATED")
+  status   String   @default("ACTIVE")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @default("INFO") // INFO | TRANSFER | CARD | SECURITY | PAYMENT
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read, createdAt])
+  @@index([userId, createdAt])
+}
+
+model KycRecord {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cnic         String
+  fullName     String
+  dob          String?
+  address      String?
+  status       String   @default("PENDING") // PENDING | VERIFIED | REJECTED
+  reviewNote   String?
+  reviewedBy   String?
+  submittedAt  DateTime @default(now())
+  reviewedAt   DateTime?
+
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorEmail String
+  action     String
+  entity     String
+  entityId   String?
+  ip         String?
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  provider   String
+  eventType  String
+  externalId String
+  payload    String
+  status     String   @default("RECEIVED") // RECEIVED | PROCESSED | FAILED
+  signature  String?
+  attempts   Int      @default(0)
+  lastError  String?
+  nextRetryAt DateTime?
+  processedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([provider, createdAt])
+  @@index([status, nextRetryAt])
+  @@unique([provider, externalId])
+}
+
+model RiskFlag {
+  id            String   @id @default(cuid())
+  transactionId String?
+  reference     String?
+  userId        String
+  rule          String // HIGH_AMOUNT | VELOCITY | REPEATED_FAILURE | NEW_ACCOUNT_HIGH_VALUE
+  severity      String   @default("MEDIUM") // LOW | MEDIUM | HIGH
+  score         Int      @default(50)
+  status        String   @default("OPEN") // OPEN | REVIEWED | CLEARED | CONFIRMED
+  note          String?
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([transactionId])
+}
+
+model Refund {
+  id                    String   @id @default(cuid())
+  reference             String   @unique
+  transactionId         String
+  transactionReference  String
+  userId                String
+  amountMinor           BigInt
+  kind                  String   @default("FULL") // FULL | PARTIAL
+  reason                String
+  status                String   @default("COMPLETED") // COMPLETED | FAILED
+  reversalTransactionId String?  @unique
+  idempotencyKey        String?  @unique
+  createdBy             String?
+  createdAt             DateTime @default(now())
+
+  @@index([transactionId])
+  @@index([userId, createdAt])
+}
+
+model ReconciliationRun {
+  id          String   @id @default(cuid())
+  reference   String   @unique
+  periodStart DateTime
+  periodEnd   DateTime
+  status      String   @default("BALANCED") // BALANCED | MISMATCH
+  checked     Int      @default(0)
+  mismatches  Int      @default(0)
+  report      String
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model TransactionLimit {
+  id           String   @id @default(cuid())
+  userId       String
+  channel      String // WALLET | BANK | BILL | DEPOSIT
+  dailyMinor   BigInt
+  weeklyMinor  BigInt
+  monthlyMinor BigInt
+  updatedBy    String?
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, channel])
+  @@index([userId])
+}
+
+model BackgroundJob {
+  id          String   @id @default(cuid())
+  type        String
+  dedupeKey   String?  @unique
+  status      String   @default("PENDING") // PENDING | RUNNING | SUCCEEDED | FAILED
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(3)
+  lastError   String?
+  payload     String?
+  result      String?
+  runAt       DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, runAt])
+  @@index([type, createdAt])
+}
+
+model OtpRecord {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  purpose    String   @default("TRANSFER") // TRANSFER | LOGIN | RESET | VERIFY_EMAIL
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, purpose])
+}
+
+model Session {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String   @unique
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LoginHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip        String?
+  userAgent String?
+  success   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model ExchangeRate {
+  id        String   @id @default(cuid())
+  base      String
+  quote     String
+  rate      Float
+  updatedAt DateTime @updatedAt
+
+  @@unique([base, quote])
+}
+
+/* --------------------------- QR payments ------------------------------- */
+model Merchant {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName  String
+  category      String   @default("RETAIL")
+  city          String
+  address       String?
+  phone         String?
+  qrCode        String   @unique
+  status        String   @default("PENDING") // PENDING | ACTIVE | SUSPENDED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  payments QrPayment[]
+
+  @@index([status, city])
+}
+
+model QrRequest {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountMinor BigInt?
+  note        String?
+  status      String   @default("OPEN") // OPEN | PAID | CANCELLED | EXPIRED
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([userId, status])
+}
+
+model QrPayment {
+  id             String   @id @default(cuid())
+  reference      String   @unique
+  code           String?
+  payerId        String
+  payer          User     @relation("QrPayer", fields: [payerId], references: [id], onDelete: Cascade)
+  payeeId        String?
+  payee          User?    @relation("QrPayee", fields: [payeeId], references: [id])
+  merchantId     String?
+  merchant       Merchant? @relation(fields: [merchantId], references: [id])
+  amountMinor    BigInt
+  feeMinor       BigInt   @default(0)
+  status         String   @default("COMPLETED") // COMPLETED | PENDING | FAILED | REVERSED
+  note           String?
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  @@index([payerId, createdAt])
+  @@index([merchantId, createdAt])
+}
+
+/* ------------------------- Agents and cash ----------------------------- */
+model Agent {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agentCode       String   @unique
+  businessName    String
+  city            String
+  area            String?
+  address         String?
+  phone           String?
+  status          String   @default("PENDING") // PENDING | ACTIVE | SUSPENDED
+  cashBalanceMinor BigInt  @default(0)
+  dailyLimitMinor BigInt   @default(20000000)
+  commissionBps   Int      @default(50)
+  lat             Float?
+  lng             Float?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  requests CashRequest[]
+
+  @@index([status, city])
+}
+
+model CashRequest {
+  id             String   @id @default(cuid())
+  reference      String   @unique
+  code           String   @unique
+  customerId     String
+  customer       User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  agentId        String?
+  agent          Agent?   @relation(fields: [agentId], references: [id])
+  type           String // DEPOSIT | WITHDRAWAL
+  amountMinor    BigInt
+  feeMinor       BigInt   @default(0)
+  status         String   @default("PENDING") // PENDING | CONFIRMED | REJECTED | CANCELLED | EXPIRED
+  note           String?
+  idempotencyKey String   @unique
+  expiresAt      DateTime
+  confirmedAt    DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([customerId, createdAt])
+  @@index([agentId, status])
+  @@index([status, createdAt])
+}
+
+/* ----------------------------- Savings --------------------------------- */
+model SavingsGoal {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  targetMinor BigInt
+  balanceMinor BigInt  @default(0)
+  targetDate  DateTime?
+  status      String   @default("ACTIVE") // ACTIVE | COMPLETED | CLOSED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  contributions SavingsContribution[]
+
+  @@index([userId, status])
+}
+
+model SavingsContribution {
+  id            String   @id @default(cuid())
+  goalId        String
+  goal          SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  userId        String
+  transactionId String?  @unique
+  amountMinor   BigInt
+  direction     String // CONTRIBUTION | WITHDRAWAL
+  idempotencyKey String? @unique
+  createdAt     DateTime @default(now())
+
+  @@index([goalId, createdAt])
+}
+
+/* ----------------------------- Rewards --------------------------------- */
+model RewardAccount {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points         Int      @default(0)
+  lifetimePoints Int      @default(0)
+  tier           String   @default("BRONZE")
+  updatedAt      DateTime @updatedAt
+}
+
+model RewardTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points      Int      @default(0)
+  cashbackMinor BigInt @default(0)
+  kind        String // EARN | REDEEM | CASHBACK | ADJUSTMENT
+  description String
+  campaignId  String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Campaign {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  title           String
+  description     String
+  kind            String   @default("CASHBACK") // CASHBACK | POINTS
+  rewardPoints    Int      @default(0)
+  cashbackMinor   BigInt   @default(0)
+  minSpendMinor   BigInt   @default(0)
+  startsAt        DateTime
+  endsAt          DateTime
+  status          String   @default("DRAFT") // DRAFT | ACTIVE | PAUSED | ENDED
+  maxRedemptions  Int      @default(1000)
+  perUserLimit    Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  redemptions CampaignRedemption[]
+
+  @@index([status, endsAt])
+}
+
+model CampaignRedemption {
+  id            String   @id @default(cuid())
+  campaignId    String
+  campaign      Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        String   @default("COMPLETED")
+  pointsAwarded Int      @default(0)
+  cashbackMinor BigInt   @default(0)
+  createdAt     DateTime @default(now())
+
+  @@unique([campaignId, userId])
+  @@index([userId, createdAt])
+}
+
+/* ----------------------------- Support --------------------------------- */
+model SupportTicket {
+  id             String   @id @default(cuid())
+  reference      String   @unique
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category       String
+  subject        String
+  description    String
+  transactionId  String?
+  status         String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  priority       String   @default("NORMAL") // LOW | NORMAL | HIGH | URGENT
+  assignedTo     String?
+  resolutionNote String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  messages TicketMessage[]
+  disputes Dispute[]
+
+  @@index([userId, createdAt])
+  @@index([status, priority])
+}
+
+model TicketMessage {
+  id         String   @id @default(cuid())
+  ticketId   String
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String?
+  author     User?    @relation(fields: [authorId], references: [id])
+  authorRole String   @default("CUSTOMER")
+  body       String
+  createdAt  DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model Dispute {
+  id            String   @id @default(cuid())
+  reference     String   @unique
+  ticketId      String?
+  ticket        SupportTicket? @relation(fields: [ticketId], references: [id])
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactionId String
+  reason        String
+  amountMinor   BigInt
+  status        String   @default("OPEN") // OPEN | UNDER_REVIEW | APPROVED | REJECTED
+  resolutionNote String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/* --------------------- Scheduled and recurring ------------------------- */
+model ScheduledPayment {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           String   @default("TRANSFER") // TRANSFER | BILL
+  frequency      String   @default("ONCE") // ONCE | DAILY | WEEKLY | MONTHLY
+  bankCode       String?
+  accountNumber  String?
+  accountTitle   String?
+  providerCode   String?
+  consumerNumber String?
+  amountMinor    BigInt
+  purpose        String?
+  startAt        DateTime
+  endAt          DateTime?
+  nextRunAt      DateTime
+  lastRunAt      DateTime?
+  status         String   @default("ACTIVE") // ACTIVE | PAUSED | CANCELLED | COMPLETED
+  authorizedAt   DateTime
+  failureReason  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([status, nextRunAt])
+}
+
+/* ------------------------------ Budgets -------------------------------- */
+model Budget {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month       String // YYYY-MM
+  totalMinor  BigInt
+  categories  String // JSON [{ category, limitMinor }]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, month])
+}

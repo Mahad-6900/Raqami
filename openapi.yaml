@@ -1,0 +1,610 @@
+openapi: 3.0.3
+info:
+  title: RAQAMI Digital Banking API
+  version: 1.0.0
+  description: |
+    REST API for the RAQAMI demo banking platform.
+
+    **Demo only.** No real money moves. Unauthorised bank rails are marked
+    `SIMULATED`. Authentication uses an httpOnly access cookie
+    (`raqami_at`, 1 hour) plus a rotating refresh cookie (`raqami_rt`, 7 days).
+servers:
+  - url: http://localhost:3001
+    description: Local demo
+tags:
+  - name: Auth
+  - name: Customer
+  - name: Transfers
+  - name: Cards
+  - name: Bills
+  - name: Admin
+  - name: Assistant
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: raqami_at
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        ok: { type: boolean, example: false }
+        error: { type: string, example: Insufficient balance. }
+    Envelope:
+      type: object
+      properties:
+        ok: { type: boolean, example: true }
+        data: { type: object }
+
+    RegisterRequest:
+      type: object
+      required: [fullName, email, phone, password, pin]
+      properties:
+        fullName: { type: string, example: Ayesha Khan }
+        email: { type: string, format: email }
+        phone: { type: string, example: "+92 300 1234567" }
+        password: { type: string, minLength: 8 }
+        pin: { type: string, pattern: '^\d{4}$' }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    TransferRequest:
+      type: object
+      required: [bankCode, accountNumber, accountTitle, amount, purpose, pin, idempotencyKey]
+      properties:
+        bankCode: { type: string, example: HBL }
+        accountNumber: { type: string, example: "0123456789012" }
+        accountTitle: { type: string, example: Imran Properties }
+        amount: { type: string, description: Rupees as a string, example: "1500.00" }
+        purpose: { type: string, example: Rent }
+        pin: { type: string, pattern: '^\d{4}$' }
+        otp: { type: string, description: Required when amount >= 50000 }
+        saveBeneficiary: { type: boolean }
+        idempotencyKey: { type: string, minLength: 8 }
+
+    TransferResponse:
+      type: object
+      properties:
+        reference: { type: string, example: RQ-MXHJA64LYY3Y }
+        status: { type: string, enum: [COMPLETED, PENDING, FAILED] }
+        amountMinor: { type: string, example: "150000" }
+        feeMinor: { type: string, example: "2500" }
+        channel: { type: string, enum: [WALLET, BANK, WALLET_PROVIDER] }
+        counterparty: { type: string }
+        bankName: { type: string }
+        createdAt: { type: string, format: date-time }
+        idempotentReplay: { type: boolean }
+
+    CardApplicationRequest:
+      type: object
+      required: [fullName, deliveryAddress, city, postalCode, contactNumber, cardType, tier]
+      properties:
+        fullName: { type: string }
+        deliveryAddress: { type: string }
+        city: { type: string }
+        postalCode: { type: string }
+        contactNumber: { type: string }
+        cardType: { type: string, enum: [VIRTUAL, PHYSICAL] }
+        tier: { type: string, enum: [CLASSIC, GOLD, PLATINUM] }
+
+    BillPaymentRequest:
+      type: object
+      required: [providerCode, consumerNumber, amount, pin, idempotencyKey]
+      properties:
+        providerCode: { type: string, example: IESCO }
+        consumerNumber: { type: string }
+        amount: { type: string, example: "500" }
+        pin: { type: string }
+        idempotencyKey: { type: string }
+
+paths:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Create a customer account, wallet and demo opening balance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '200': { description: Account created, session cookie set }
+        '409': { description: Email already exists }
+        '429': { description: Rate limited }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in. Returns twoFactorRequired when 2FA is enabled
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: Session cookie set, or a 2FA challenge }
+        '401': { description: Invalid credentials }
+
+  /api/auth/2fa:
+    post:
+      tags: [Auth]
+      summary: Complete a 2FA login with a 6 digit code
+
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the refresh token and issue a new access token
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current session and clear cookies
+
+  /api/auth/security:
+    patch:
+      tags: [Auth]
+      summary: Toggle 2FA, change password, revoke a device or request an account freeze
+
+  /api/dashboard:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Wallet summary, cards, recent transactions and analytics
+      responses:
+        '200':
+          description: Dashboard payload
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+
+  /api/transactions:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Paginated transactions with search and filters
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: type, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+
+  /api/transactions/export:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Download a CSV statement for a date range
+
+  /api/transfers:
+    get:
+      tags: [Transfers]
+      security: [{ cookieAuth: [] }]
+      summary: Recent transfers and transfer limits
+    post:
+      tags: [Transfers]
+      security: [{ cookieAuth: [] }]
+      summary: Execute a transfer (idempotent, atomic, ledger-backed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '200':
+          description: Transfer result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TransferResponse' }
+        '400': { description: Validation, PIN or balance failure, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '428': { description: One-time code required }
+
+  /api/beneficiaries:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: List saved beneficiaries
+    post:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Add a beneficiary
+    delete:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Remove a beneficiary by id
+
+  /api/bills:
+    get:
+      tags: [Bills]
+      security: [{ cookieAuth: [] }]
+      summary: List billers and recent bill payments
+    post:
+      tags: [Bills]
+      security: [{ cookieAuth: [] }]
+      summary: Pay a bill or mobile top-up (simulated provider)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BillPaymentRequest' }
+
+  /api/cards:
+    get:
+      tags: [Cards]
+      security: [{ cookieAuth: [] }]
+      summary: List demo cards, applications and tier limits
+    post:
+      tags: [Cards]
+      security: [{ cookieAuth: [] }]
+      summary: Apply for a virtual or physical card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardApplicationRequest' }
+
+  /api/cards/{id}:
+    patch:
+      tags: [Cards]
+      security: [{ cookieAuth: [] }]
+      summary: Freeze, unfreeze, block, replace, set limits or set permissions
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+
+  /api/wallet/fund:
+    post:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Demo add-money or withdrawal, posted to the ledger
+
+  /api/notifications:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: List notifications with unread count
+    patch:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Mark notifications as read
+
+  /api/profile:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Profile, KYC, wallet and recent statements
+    patch:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Update profile or submit KYC
+
+  /api/rates:
+    get:
+      summary: Indicative demo exchange rates
+
+  /api/banks:
+    get:
+      summary: Bank and wallet directory with adapter mode
+
+  /api/ai/chat:
+    post:
+      tags: [Assistant]
+      security: [{ cookieAuth: [] }]
+      summary: Ask the RAQAMI assistant. It can read data but cannot move money.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      role: { type: string, enum: [user, assistant] }
+                      content: { type: string }
+
+  /api/admin/overview:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Bank KPIs, volume series, failed payments, audit log, integrations
+
+  /api/admin/customers:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Search customers with pagination
+
+  /api/admin/kyc:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: List KYC records
+    patch:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Approve or reject a KYC record
+
+  /api/admin/cards:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: List card applications and issued demo cards
+    patch:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Advance an application; APPROVED issues a demo card
+
+  /api/admin/transactions:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Monitor transactions across all customers
+
+  /api/limits:
+    get:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Remaining daily, weekly and monthly transaction limits
+
+  /api/wallet/deposits:
+    post:
+      tags: [Customer]
+      security: [{ cookieAuth: [] }]
+      summary: Start a Stripe Checkout deposit (credited only after webhook)
+
+  /api/webhooks/stripe:
+    post:
+      tags: [Admin]
+      summary: Signed Stripe webhook endpoint (idempotent)
+
+  /api/admin/reconciliation:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Latest reconciliation run and history
+    post:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Run ledger and wallet reconciliation
+
+  /api/admin/risk:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: List suspicious-activity risk flags
+    patch:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Review or clear a risk flag
+
+  /api/admin/refunds:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: List refunds
+    post:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Issue a full or partial refund
+
+  /api/admin/audit:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Searchable audit trail
+
+  /api/admin/limits:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: View customer transaction limits
+    patch:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Configure customer transaction limits
+
+  /api/admin/jobs:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: List background jobs
+    post:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Queue or run background jobs
+
+  /api/cron/tick:
+    post:
+      summary: Protected cron entry point for scheduled jobs
+      parameters:
+        - { in: header, name: x-cron-secret, required: true, schema: { type: string } }
+
+  /api/docs:
+    get:
+      summary: OpenAPI document in YAML form
+
+  /api/qr:
+    get:
+      tags: [QR]
+      security: [{ cookieAuth: [] }]
+      summary: Personal QR payload, merchant profile, open requests and recent QR payments
+    post:
+      tags: [QR]
+      security: [{ cookieAuth: [] }]
+      summary: Create a payment request QR code
+
+  /api/qr/pay:
+    post:
+      tags: [QR]
+      security: [{ cookieAuth: [] }]
+      summary: Pay a personal, request or merchant QR code (PIN required, idempotent)
+
+  /api/qr/merchant:
+    get:
+      tags: [QR]
+      security: [{ cookieAuth: [] }]
+      summary: Merchant profile and sales summary
+    post:
+      tags: [QR]
+      security: [{ cookieAuth: [] }]
+      summary: Create or update a merchant profile and QR code
+
+  /api/qr/image:
+    get:
+      summary: Render a QR code as an SVG image
+      parameters:
+        - { in: query, name: text, required: true, schema: { type: string } }
+
+  /api/cash:
+    get:
+      tags: [Cash]
+      security: [{ cookieAuth: [] }]
+      summary: Agent directory, wallet holds and cash requests
+    post:
+      tags: [Cash]
+      security: [{ cookieAuth: [] }]
+      summary: Create a cash in or cash out request (cash out holds funds)
+
+  /api/agent:
+    get:
+      tags: [Cash]
+      security: [{ cookieAuth: [] }]
+      summary: Agent profile, pending requests, commission and history
+    patch:
+      tags: [Cash]
+      security: [{ cookieAuth: [] }]
+      summary: Confirm or reject a cash request
+
+  /api/savings:
+    get:
+      tags: [Savings]
+      security: [{ cookieAuth: [] }]
+      summary: List savings goals and contributions
+    post:
+      tags: [Savings]
+      security: [{ cookieAuth: [] }]
+      summary: Create a savings goal
+
+  /api/savings/{id}:
+    patch:
+      tags: [Savings]
+      security: [{ cookieAuth: [] }]
+      summary: Rename a goal or change its target
+    delete:
+      tags: [Savings]
+      security: [{ cookieAuth: [] }]
+      summary: Close an empty goal
+
+  /api/savings/{id}/contribute:
+    post:
+      tags: [Savings]
+      security: [{ cookieAuth: [] }]
+      summary: Move money from the wallet into a goal (PIN, idempotent)
+
+  /api/savings/{id}/withdraw:
+    post:
+      tags: [Savings]
+      security: [{ cookieAuth: [] }]
+      summary: Move money from a goal back to the wallet (PIN)
+
+  /api/rewards:
+    get:
+      tags: [Rewards]
+      security: [{ cookieAuth: [] }]
+      summary: Points, active offers and reward history
+    post:
+      tags: [Rewards]
+      security: [{ cookieAuth: [] }]
+      summary: Claim a campaign or redeem points for cashback
+
+  /api/support:
+    get:
+      tags: [Support]
+      security: [{ cookieAuth: [] }]
+      summary: Support tickets, messages and linked transactions
+    post:
+      tags: [Support]
+      security: [{ cookieAuth: [] }]
+      summary: Create a support ticket or dispute
+
+  /api/support/{id}:
+    get:
+      tags: [Support]
+      security: [{ cookieAuth: [] }]
+      summary: Read one ticket (owner or admin)
+    post:
+      tags: [Support]
+      security: [{ cookieAuth: [] }]
+      summary: Add a customer or support message
+
+  /api/scheduled:
+    get:
+      tags: [Scheduled]
+      security: [{ cookieAuth: [] }]
+      summary: List scheduled and recurring payments
+    post:
+      tags: [Scheduled]
+      security: [{ cookieAuth: [] }]
+      summary: Create a scheduled transfer or bill (PIN)
+
+  /api/scheduled/{id}:
+    patch:
+      tags: [Scheduled]
+      security: [{ cookieAuth: [] }]
+      summary: Pause, resume or cancel a schedule
+
+  /api/budget:
+    get:
+      tags: [Budget]
+      security: [{ cookieAuth: [] }]
+      summary: Monthly budget, spending and category totals
+    post:
+      tags: [Budget]
+      security: [{ cookieAuth: [] }]
+      summary: Save a monthly budget
+
+  /api/auth/pin:
+    post:
+      tags: [Auth]
+      security: [{ cookieAuth: [] }]
+      summary: Set or change the transaction PIN (attempt lockout applies)
+
+  /api/admin/services:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Agents, merchants, QR payments, tickets, campaigns and schedules
+    post:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Create a reward campaign
+    patch:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Update an agent, merchant, ticket or campaign
+
+  /api/admin/disputes:
+    get:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: List transaction disputes
+    patch:
+      tags: [Admin]
+      security: [{ cookieAuth: [] }]
+      summary: Approve or reject a dispute

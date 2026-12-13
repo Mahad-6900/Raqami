@@ -1,0 +1,27 @@
+name: RAQAMI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:./ci.db
+      JWT_ACCESS_SECRET: ci-access-secret-for-build-only
+      JWT_REFRESH_SECRET: ci-refresh-secret-for-build-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma db push --skip-generate
+      - run: npm run db:seed
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
