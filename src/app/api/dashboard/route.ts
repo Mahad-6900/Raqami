@@ -93,19 +93,19 @@ export async function GET() {
           },
         }),
 
-        prisma.$queryRaw<AnalyticsRow[]>`
-          SELECT
-            strftime('%Y-%m', createdAt / 1000, 'unixepoch') AS month,
-            direction,
-            type,
-            SUM(amountMinor) AS total,
-            COUNT(*) AS count
-          FROM "Transaction"
-          WHERE userId = ${user.id}
-            AND status = 'COMPLETED'
-            AND createdAt >= ${since.getTime()}
-          GROUP BY month, direction, type
-        `,
+       prisma.$queryRaw<AnalyticsRow[]>`
+        SELECT
+        TO_CHAR(DATE_TRUNC('month', "createdAt"), 'YYYY-MM') AS month,
+        direction,
+        type,
+        SUM("amountMinor") AS total,
+        COUNT(*) AS count
+        FROM "Transaction"
+        WHERE "userId" = ${user.id}
+        AND status = 'COMPLETED'
+        AND "createdAt" >= ${since}
+        GROUP BY DATE_TRUNC('month', "createdAt"), direction, type
+       `,
       ]);
 
     const dbMs = performance.now() - dbStart;
@@ -157,15 +157,15 @@ export async function GET() {
     const response = {
       wallet: wallet
         ? {
-            accountNumber: wallet.accountNumber,
-            iban: wallet.iban,
-            currency: wallet.currency,
-            balanceMinor: wallet.balanceMinor.toString(),
-            availableMinor: wallet.availableMinor.toString(),
-            heldMinor: wallet.heldMinor.toString(),
-            dailyLimitMinor: wallet.dailyLimitMinor.toString(),
-            status: wallet.status,
-          }
+          accountNumber: wallet.accountNumber,
+          iban: wallet.iban,
+          currency: wallet.currency,
+          balanceMinor: wallet.balanceMinor.toString(),
+          availableMinor: wallet.availableMinor.toString(),
+          heldMinor: wallet.heldMinor.toString(),
+          dailyLimitMinor: wallet.dailyLimitMinor.toString(),
+          status: wallet.status,
+        }
         : null,
 
       customer: {
